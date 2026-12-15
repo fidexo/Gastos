@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font-size",
+        "value": "10px",
+        "createdAt": "2026-09-04T21:21:41.004Z",
+        "reason": "Caption diminuto bajo 'Este mes' en DashboardCuotas.jsx:234, preexistente -- muy cerca del step Label documentado (0.68rem); no forma parte de este cambio de touch-targets, Claude lo evaluó y lo dejó pasar como variante menor aceptable."
+      }
+    ]
+  }
+}

@@ -1,0 +1,325 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* App shell PWA (ago-3): el nav inferior quedaba desacomodado después de
+   cargar un gasto/recurrencia y NO se recuperaba ni cambiando de pantalla.
+   Bloquear html/body a la ventana entera saca la posibilidad de scroll de
+   documento de raíz -- sólo <main> (overflow-y-auto en App.jsx) puede
+   scrollear, nunca la página completa.
+
+   Dos intentos previos, los dos reportados rotos por Martin con captura:
+   1. `body { position: fixed; inset: 0 }` -- `inset: 0` en un `fixed` se
+      resuelve contra el viewport "chico" (como `vh` clásico) mientras el
+      div raíz de la app usa `h-dvh` -- quedaban de alturas distintas, el
+      `overflow-hidden` del body recortaba el fondo de la app (nav
+      incluido), roto desde el primer render.
+   2. `height: 100dvh` en html/body -- en el entorno real de Martin
+      terminó siendo MÁS CHICO que el viewport visible real (dejó un
+      espacio negro sin usar debajo del nav, la app entera quedó más
+      arriba de lo que debía). `dvh` en standalone (PWA agregada a
+      pantalla de inicio) no tiene el mismo comportamiento "que se ajusta
+      solo" que en una pestaña de Safari normal -- no hay barra de
+      direcciones que esconder/mostrar, así que no hay garantía de que
+      valga la pena tocarlo ahí.
+
+   Vuelta a la base que ya andaba bien antes de tocar esto hoy: html/body
+   en `height: 100%` liso (sin `dvh`, sin `fixed`) -- sólo el div raíz de
+   la app (`h-dvh` en App.jsx) hace el cálculo de viewport dinámico, un
+   único lugar. `overflow: hidden` + `overscroll-behavior: none` acá
+   siguen haciendo su trabajo (bloquear el scroll del documento) sin
+   pelearse con ninguna otra unidad de viewport.
+
+   ago-4, mismo bug reaparecido un nivel más adentro: `#app-shell` (el div
+   raíz real de App.jsx) seguía en `h-dvh` -- exactamente la unidad que
+   este comentario ya había identificado como más chica que el viewport
+   real en standalone (confirmado de nuevo con overlay de diagnóstico:
+   window.innerHeight/visualViewport.height/dvh daban 873 de forma
+   consistente y reproducible, contra 932 reales de pantalla -- ni
+   reflow forzado, ni togglear viewport-fit, ni esperar el resume desde
+   background lo cambiaban un solo px, así que no es un estado "roto" que
+   se cure con trucos de JS, es lo que WebKit calcula de entrada). Fix:
+   `#root` también a `height: 100%` (motivo de esta regla) para que
+   `#app-shell` pueda pasar de `h-dvh` a `h-full` en App.jsx -- así
+   hereda el alto real de html/body en vez de recalcular con `dvh`. */
+html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    margin: 0;
+}
+
+#root {
+    height: 100%;
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    /* Ink Navy (ago-27): antes oklch(0.623 0.214 259.815), el azul
+       preset de shadcn/ui sin modificar -- confirmado bit a bit contra
+       la paleta default (auditoría de Gemini + revisión propia). Mismo
+       hue-familia (azul) para no chocar con los significados ya
+       asignados a verde/ámbar/violeta/rojo, pero mucho más desaturado
+       y oscuro -- lee como tinta/navy sobria en vez de azul SaaS
+       genérico de demo. Ver DESIGN.md. */
+    --primary: oklch(0.32 0.06 240);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.94 0.015 240);
+    --accent-foreground: oklch(0.32 0.06 240);
+    --destructive: oklch(0.58 0.22 27);
+    /* destructive-foreground/warning-foreground (21-sep-26, hallazgo real de
+       auditoría UI/a11y): antes button-variants.js y Toast.jsx usaban
+       text-white fijo sobre estos fondos -- funciona acá (contraste ya
+       pasa WCAG AA), pero en .dark --destructive/--warning se invierten a
+       colores CLAROS (mismo patrón que --primary/--primary-foreground) y
+       texto blanco fijo caía a ~2-2.9:1, insuficiente. */
+    --destructive-foreground: oklch(0.985 0 0);
+    --warning-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.32 0.06 240 / 50%);
+    --chart-1: oklch(0.809 0.105 251.813);
+    --chart-2: oklch(0.623 0.214 259.815);
+    --chart-3: oklch(0.546 0.245 262.881);
+    --chart-4: oklch(0.488 0.243 264.376);
+    --chart-5: oklch(0.424 0.199 265.638);
+    --radius: 1rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+
+    /* Identidad por sección de Compartido (ago-3) -- Resumen/Papelera
+       reusan --primary/--muted-foreground, estos tres son nuevos. Mismo
+       patrón oklch que el resto del sistema, un solo hue distinto cada
+       uno para que se puedan distinguir de un vistazo. */
+    --seccion-gastos: oklch(0.6 0.13 165);
+    --seccion-gastos-bg: oklch(0.94 0.05 165);
+    --seccion-recurrencias: oklch(0.62 0.15 70);
+    --seccion-recurrencias-bg: oklch(0.94 0.06 70);
+    /* 0.52 (auditoría UI 12-dic-26): con 0.58 el texto sobre su -bg daba 3,8:1;
+       ahora 4,9:1 (WCAG AA). */
+    --seccion-splitwise: oklch(0.52 0.16 300);
+    --seccion-splitwise-bg: oklch(0.94 0.05 300);
+
+    /* Éxito/alerta (ago-11): antes cada pantalla resolvía "bien"/"atención"
+       con emerald-600/amber-600 sueltos de Tailwind, sin versión oscura --
+       mismo patrón que --seccion-* pero para estado semántico, no sección. */
+    /* 0.55 -> 0.51 (6-oct-26): sobre --success-bg pasa de 3.89:1 a
+       4.59:1, suficiente para WCAG AA en texto chico. */
+    --success: oklch(0.51 0.13 155);
+    --success-bg: oklch(0.94 0.05 155);
+    /* 0.55 -> 0.52 (25-sep-26, hallazgo real de auditoría UI/a11y): el
+       banner "Viendo como" (App.jsx) pinta --warning sobre --warning-bg y
+       daba 4.15:1, por debajo del 4.5:1 que exige WCAG AA para texto
+       chico. 0.52 da 4.72:1 ahí y solo mejora el contraste en el resto de
+       los usos (texto sobre fondos más claros que --warning-bg). */
+    --warning: oklch(0.52 0.15 75);
+    --warning-bg: oklch(0.94 0.06 80);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    /* Mismo cambio que :root -- ver comentario ahí. */
+    --primary: oklch(0.72 0.09 240);
+    --primary-foreground: oklch(0.145 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.3 0.035 240);
+    --accent-foreground: oklch(0.85 0.07 240);
+    --destructive: oklch(0.704 0.191 22.216);
+    /* Mismo criterio que --primary-foreground: --destructive/--warning acá
+       son colores CLAROS, así que su texto encima tiene que ser oscuro. */
+    --destructive-foreground: oklch(0.145 0 0);
+    --warning-foreground: oklch(0.145 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.72 0.09 240 / 50%);
+    --chart-1: oklch(0.809 0.105 251.813);
+    --chart-2: oklch(0.623 0.214 259.815);
+    --chart-3: oklch(0.546 0.245 262.881);
+    --chart-4: oklch(0.488 0.243 264.376);
+    --chart-5: oklch(0.424 0.199 265.638);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+
+    --seccion-gastos: oklch(0.75 0.13 165);
+    --seccion-gastos-bg: oklch(0.3 0.06 165);
+    --seccion-recurrencias: oklch(0.78 0.14 70);
+    --seccion-recurrencias-bg: oklch(0.32 0.07 70);
+    --seccion-splitwise: oklch(0.78 0.14 300);
+    --seccion-splitwise-bg: oklch(0.32 0.06 300);
+
+    --success: oklch(0.72 0.15 155);
+    --success-bg: oklch(0.26 0.05 155);
+    --warning: oklch(0.78 0.14 80);
+    --warning-bg: oklch(0.3 0.06 80);
+}
+
+@theme inline {
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-bg: var(--success-bg);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-warning-bg: var(--warning-bg);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+@layer components {
+  /* Tablas angostas con overflow-x-auto (Proyección, resumen anual) no
+     tenían ninguna señal de que hay más columnas fuera de pantalla en
+     mobile -- la scrollbar nativa solo aparece durante el gesto de scroll
+     (iOS/Android), antes no se ve nada. mask-image desvanece el borde
+     derecho (y el izquierdo si ya scrolleaste) en vez de un gradiente de
+     fondo -- funciona igual en claro/oscuro sin tocar --card/--background. */
+  .fade-scroll-x {
+    /* --fade-l/--fade-r los pone useFadeScrollX según el scroll real (0px =
+       sin difuminar, nada queda oculto de ese lado; 12px = hay contenido
+       fuera de vista). Por defecto en 0 -- sin JS, no se oculta nada. */
+    --fade-l: 0px;
+    --fade-r: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
+  }
+
+  .eyebrow {
+    color: var(--muted-foreground);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1rem;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+  }
+
+  /* Shimmer del Skeleton (efecto puntual, pedido de Martin: "más
+     movimiento" que el pulso de opacidad plano) -- una franja clara cruza
+     de izquierda a derecha sobre el gris de fondo. oklch(from var(--foreground) ...)
+     toma el color de texto del tema actual en vez de un blanco fijo, así
+     se ve bien tanto en claro (franja oscura tenue) como en oscuro (franja
+     clara tenue) sin introducir ningún color nuevo -- ver DESIGN.md, "un
+     solo acento". */
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(100deg, transparent 30%, oklch(from var(--foreground) l c h / 20%) 50%, transparent 70%);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Mínimo táctil de 44px (DESIGN.md) en pantallas táctiles, para TODOS los
+   botones, campos y selectores -- no componente por componente (auditorías
+   19-28 nov-26: Restaurar, + Compartir, Mis Pagos, formularios con h-8).
+   Incluye los <button> sueltos fuera del componente Button. En desktop con
+   mouse se mantienen los tamaños compactos. Los botones "link" quedan
+   afuera (van en línea con el texto): cada uno lleva su propio min-h-11,
+   con margen negativo si no debe empujar el layout. */
+@media (pointer: coarse) {
+  button:not([data-variant="link"]),
+  [role="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][data-size^="icon"],
+  button[aria-label]:not([data-variant="link"]) {
+    min-width: 2.75rem;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}

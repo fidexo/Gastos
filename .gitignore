@@ -1,0 +1,44 @@
+# Secretos / credenciales — NUNCA subir
+.env
+credentials.json
+credentials_test.json
+gmail_client_secret.json
+gmail_token.json
+
+# Estado runtime / datos personales (se regeneran solos)
+bna_vistos.json
+mp_vistos.json
+splitwise_pagos_vistos.json
+mp_vistos_webapp_*.json
+gmail_vistos_webapp_*.json
+cambios_pendientes.json
+bot.lock
+bna_debug/
+dashboards/*.html
+backups/
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Dump de código para auditoría (generado por juntar.py, redundante con el repo)
+todo_el_codigo_v2.txt
+
+# Config local de editores
+.cursor/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+
+# Webapp (frontend)
+webapp/frontend/node_modules/
+webapp/frontend/dist/
+webapp/frontend/.env.local
+webapp/frontend/.impeccable/
+
+# Firebase Hosting (cache local del CLI)
+.firebase/

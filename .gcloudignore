@@ -1,0 +1,7 @@
+.gcloudignore
+.git
+.gitignore
+#!include:.gitignore
+
+# Estado local del servidor de diseño; nunca forma parte de Cloud Run.
+webapp/frontend/.impeccable/

@@ -1,0 +1,32 @@
+name: Fincheck cron materializar recurrencias
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 03:30 America/Argentina/Buenos_Aires (UTC-3, sin DST).
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-materializar-recurrencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUD_RUN_URL: ${{ secrets.FINCHECK_CLOUD_RUN_URL }}
+      CRON_SECRET: ${{ secrets.FINCHECK_CRON_SECRET }}
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          test -n "$CLOUD_RUN_URL"
+          test -n "$CRON_SECRET"
+
+      - name: Trigger materialization cron
+        shell: bash
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "X-Cron-Secret: $CRON_SECRET" \
+            "${CLOUD_RUN_URL%/}/api/cron/materializar-recurrencias"

@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "webapp/frontend"],
+      "port": 5173
+    },
+    {
+      "name": "backend",
+      "url": "http://localhost:8000",
+      "port": 8000
+    },
+    {
+      "name": "frontend-prod",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--prefix", "webapp/frontend", "--", "--port", "4173"],
+      "port": 4173
+    }
+  ]
+}

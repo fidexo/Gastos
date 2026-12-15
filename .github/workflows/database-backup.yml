@@ -1,0 +1,176 @@
+name: Fincheck database backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  backup-and-restore-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore-test-only
+          POSTGRES_DB: fincheck_restore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.FINCHECK_DATABASE_BACKUP_URL }}
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.FINCHECK_BACKUP_ENCRYPTION_KEY }}
+      PGPASSWORD: restore-test-only
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          test -n "$DATABASE_URL"
+          test -n "$BACKUP_ENCRYPTION_KEY"
+
+      - name: Create snapshot-consistent logical dump and source manifest
+        shell: bash
+        run: |
+          cat > manifest.sql <<'SQL'
+          SELECT table_name, row_count, content_checksum
+          FROM (
+            SELECT 'fincheck.users', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.users AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.cards', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.cards AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.transactions', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.transactions AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.transaction_installments', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.transaction_installments AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.shared_expenses', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.shared_expenses AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.shared_expense_participants', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.shared_expense_participants AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.shared_settlements', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.shared_settlements AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.family_payments', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.family_payments AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.manual_charges', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.manual_charges AS t) AS rows
+            UNION ALL
+            SELECT 'fincheck.schema_migrations', count(*)::bigint, coalesce(md5(string_agg(row_hash, '' ORDER BY row_hash)), md5(''))
+            FROM (SELECT md5(to_jsonb(t)::text) AS row_hash FROM fincheck.schema_migrations AS t) AS rows
+          ) AS manifest(table_name, row_count, content_checksum)
+          ORDER BY table_name;
+          SQL
+
+          rm -f snapshot-id dump-complete source-manifest.txt
+          cleanup_snapshot() {
+            touch dump-complete
+            if test -n "${SNAPSHOT_KEEPER_PID:-}"; then
+              wait "$SNAPSHOT_KEEPER_PID" || true
+            fi
+          }
+          trap cleanup_snapshot EXIT
+
+          docker run --rm --network host --env DATABASE_URL \
+            --volume "$PWD:/backup" postgres:17 \
+            sh -ceu 'psql "$DATABASE_URL" --no-psqlrc --set=ON_ERROR_STOP=1 \
+              --tuples-only --no-align --field-separator="|" <<"SQL"
+          BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+          \o /backup/snapshot-id
+          SELECT pg_export_snapshot();
+          \o /backup/source-manifest.txt
+          \i /backup/manifest.sql
+          \o
+          \! while test ! -f /backup/dump-complete; do sleep 1; done
+          COMMIT;
+          SQL' &
+          SNAPSHOT_KEEPER_PID=$!
+
+          for _ in $(seq 1 30); do
+            test -s snapshot-id && break
+            kill -0 "$SNAPSHOT_KEEPER_PID"
+            sleep 1
+          done
+          test -s snapshot-id
+          SNAPSHOT_ID=$(tr -d '[:space:]' < snapshot-id)
+          test -n "$SNAPSHOT_ID"
+
+          docker run --rm --network host \
+            --env DATABASE_URL \
+            --env SNAPSHOT_ID="$SNAPSHOT_ID" \
+            --volume "$PWD:/backup" \
+            postgres:17 \
+            sh -ceu 'pg_dump "$DATABASE_URL" \
+              --schema=fincheck --format=custom --compress=9 \
+              --snapshot="$SNAPSHOT_ID" \
+              --no-owner --file=/backup/fincheck.dump'
+          touch dump-complete
+          wait "$SNAPSHOT_KEEPER_PID"
+          SNAPSHOT_KEEPER_PID=
+
+      - name: Restore into disposable PostgreSQL
+        shell: bash
+        run: |
+          docker run --rm --network host --env PGPASSWORD postgres:17 \
+            psql --host=localhost --port=5432 --username=postgres \
+            --dbname=fincheck_restore --no-psqlrc --set=ON_ERROR_STOP=1 \
+            --command="CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE ROLE fincheck_backend NOLOGIN NOBYPASSRLS; CREATE ROLE fincheck_app LOGIN INHERIT NOBYPASSRLS CONNECTION LIMIT 5; GRANT fincheck_backend TO fincheck_app;"
+          docker run --rm --network host --env PGPASSWORD \
+            --volume "$PWD:/backup" postgres:17 \
+            pg_restore --host=localhost --port=5432 --username=postgres \
+            --dbname=fincheck_restore --no-owner \
+            --exit-on-error /backup/fincheck.dump
+          # La versión esperada es la última migración presente en el repo,
+          # no un valor fijo: hardcodear un número acá queda obsoleto en
+          # cuanto se agrega la siguiente migración (pasó con 0006, ago-27).
+          ULTIMA_MIGRACION=$(basename "$(ls db/migrations/*.sql | sort | tail -1)" .sql)
+          docker run --rm --network host --env PGPASSWORD postgres:17 \
+            psql --host=localhost --port=5432 --username=postgres \
+            --dbname=fincheck_restore --no-psqlrc --tuples-only --set=ON_ERROR_STOP=1 \
+            --command="DO \$\$ BEGIN IF NOT pg_has_role('fincheck_app', 'fincheck_backend', 'MEMBER') THEN RAISE EXCEPTION 'fincheck_app membership was not restored'; END IF; IF has_schema_privilege('public', 'fincheck', 'USAGE') THEN RAISE EXCEPTION 'PUBLIC unexpectedly has schema usage'; END IF; END \$\$; SELECT version FROM fincheck.schema_migrations ORDER BY version DESC LIMIT 1;" \
+            | grep -q "$ULTIMA_MIGRACION"
+
+      - name: Verify restored critical-table data
+        shell: bash
+        run: |
+          docker run --rm --network host --env PGPASSWORD \
+            --volume "$PWD:/backup" postgres:17 \
+            psql --host=localhost --port=5432 --username=postgres \
+            --dbname=fincheck_restore --no-psqlrc --set=ON_ERROR_STOP=1 \
+            --tuples-only --no-align --field-separator="|" \
+            --file=/backup/manifest.sql > restored-manifest.txt
+          diff --unified source-manifest.txt restored-manifest.txt
+          rm manifest.sql snapshot-id dump-complete \
+            source-manifest.txt restored-manifest.txt
+
+      - name: Encrypt dump
+        shell: bash
+        run: |
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_ENCRYPTION_KEY" \
+            --symmetric --cipher-algo AES256 \
+            --output fincheck.dump.gpg fincheck.dump
+          rm fincheck.dump
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v7
+        with:
+          name: fincheck-db-${{ github.run_id }}
+          path: fincheck.dump.gpg
+          retention-days: 14
+          if-no-files-found: error

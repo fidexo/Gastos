@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-25T11:36:05Z",
+  "title": "Design System: Fincheck",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Ledger Blue", "canonical": "oklch(0.623 0.214 259.815)", "tonalRamp": ["oklch(0.20 0.09 259.8)", "oklch(0.30 0.13 259.8)", "oklch(0.42 0.17 259.8)", "oklch(0.52 0.20 259.8)", "oklch(0.623 0.214 259.8)", "oklch(0.72 0.18 259.8)", "oklch(0.83 0.12 259.8)", "oklch(0.94 0.05 259.8)"] },
+      "success": { "role": "semantic", "displayName": "Settled Green", "canonical": "oklch(0.55 0.13 155)", "tonalRamp": ["oklch(0.18 0.05 155)", "oklch(0.28 0.08 155)", "oklch(0.38 0.10 155)", "oklch(0.46 0.12 155)", "oklch(0.55 0.13 155)", "oklch(0.66 0.11 155)", "oklch(0.80 0.08 155)", "oklch(0.94 0.05 155)"] },
+      "warning": { "role": "semantic", "displayName": "Pending Amber", "canonical": "oklch(0.55 0.15 75)", "tonalRamp": ["oklch(0.18 0.06 75)", "oklch(0.28 0.09 75)", "oklch(0.38 0.12 75)", "oklch(0.46 0.14 75)", "oklch(0.55 0.15 75)", "oklch(0.68 0.13 75)", "oklch(0.82 0.09 75)", "oklch(0.94 0.06 80)"] },
+      "destructive": { "role": "semantic", "displayName": "Alert Red", "canonical": "oklch(0.58 0.22 27)", "tonalRamp": ["oklch(0.20 0.09 27)", "oklch(0.30 0.14 27)", "oklch(0.40 0.18 27)", "oklch(0.49 0.20 27)", "oklch(0.58 0.22 27)", "oklch(0.68 0.19 27)", "oklch(0.81 0.13 27)", "oklch(0.94 0.06 27)"] },
+      "seccion-gastos": { "role": "section", "displayName": "Gastos Green", "canonical": "oklch(0.6 0.13 165)", "tonalRamp": ["oklch(0.20 0.05 165)", "oklch(0.30 0.08 165)", "oklch(0.40 0.10 165)", "oklch(0.50 0.12 165)", "oklch(0.60 0.13 165)", "oklch(0.70 0.11 165)", "oklch(0.82 0.08 165)", "oklch(0.94 0.05 165)"] },
+      "seccion-recurrencias": { "role": "section", "displayName": "Recurrencias Amber", "canonical": "oklch(0.62 0.15 70)", "tonalRamp": ["oklch(0.20 0.06 70)", "oklch(0.30 0.09 70)", "oklch(0.40 0.12 70)", "oklch(0.51 0.14 70)", "oklch(0.62 0.15 70)", "oklch(0.72 0.13 70)", "oklch(0.83 0.09 70)", "oklch(0.94 0.06 70)"] },
+      "seccion-splitwise": { "role": "section", "displayName": "Splitwise Violet", "canonical": "oklch(0.58 0.16 300)", "tonalRamp": ["oklch(0.20 0.07 300)", "oklch(0.30 0.10 300)", "oklch(0.40 0.13 300)", "oklch(0.49 0.15 300)", "oklch(0.58 0.16 300)", "oklch(0.69 0.13 300)", "oklch(0.82 0.09 300)", "oklch(0.94 0.05 300)"] },
+      "background": { "role": "neutral", "displayName": "Ledger White", "canonical": "oklch(1 0 0)" },
+      "foreground": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.145 0 0)" },
+      "muted-foreground": { "role": "neutral", "displayName": "Quiet Gray", "canonical": "oklch(0.556 0 0)" },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(0.922 0 0)" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Page/section titles (e.g. \"Pagos\", \"Finanzas\")." },
+      "title": { "displayName": "Title", "purpose": "Card titles." },
+      "body": { "displayName": "Body", "purpose": "Default size for nearly all UI copy." },
+      "label": { "displayName": "Label", "purpose": "Uppercase eyebrow/super-labels above a section." }
+    },
+    "shadows": [
+      { "name": "card-whisper", "value": "0 1px 2px rgba(0,0,0,0.05)", "purpose": "The only shadow cards ever carry, paired with a 6%-opacity ring instead of a border." },
+      { "name": "button-tinted", "value": "0 1px 2px color-mix(in oklch, var(--primary) 25%, transparent)", "purpose": "Primary/destructive-solid buttons — shadow tinted to the button's own color, never plain gray." }
+    ],
+    "motion": [
+      { "name": "press-scale", "value": "transform 150ms; active: scale(0.96)", "purpose": "The one shared motion cue across every button variant — tactile press feedback, no other animation by default." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default button variant — the one interactive accent color in the system.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Registrar pago</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; height: 2.75rem; padding: 0 1rem; border-radius: 1.8rem; font-size: 0.875rem; font-weight: 500; font-family: 'Geist Variable', sans-serif; border: 1px solid transparent; transition: all 150ms; } .ds-btn:active { transform: scale(0.96); } .ds-btn-primary { background: oklch(0.623 0.214 259.815); color: oklch(0.985 0 0); box-shadow: 0 1px 2px color-mix(in oklch, oklch(0.623 0.214 259.815) 25%, transparent); } .ds-btn-primary:hover { background: color-mix(in oklch, oklch(0.623 0.214 259.815) 90%, black); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.623 0.214 259.815) 50%, transparent); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral-fill button for secondary actions.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary { background: oklch(0.97 0 0); color: oklch(0.205 0 0); height: 2.75rem; padding: 0 1rem; border-radius: 1.8rem; font-size: 0.875rem; font-weight: 500; font-family: 'Geist Variable', sans-serif; border: 1px solid transparent; transition: all 150ms; } .ds-btn-secondary:active { transform: scale(0.96); } .ds-btn-secondary:hover { background: color-mix(in oklch, oklch(0.97 0 0) 80%, black); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Low-emphasis bordered button.",
+      "html": "<button class=\"ds-btn ds-btn-outline\">Ver más</button>",
+      "css": ".ds-btn-outline { background: oklch(1 0 0); color: oklch(0.145 0 0); border: 1px solid oklch(0.922 0 0); height: 2.75rem; padding: 0 1rem; border-radius: 1.8rem; font-size: 0.875rem; font-weight: 500; font-family: 'Geist Variable', sans-serif; transition: all 150ms; } .ds-btn-outline:active { transform: scale(0.96); } .ds-btn-outline:hover { background: oklch(0.97 0 0); }"
+    },
+    {
+      "name": "Destructive Solid Button",
+      "kind": "button",
+      "refersTo": "button-destructive-solid",
+      "description": "Loud destructive variant — reserved for the one irreversible action on a screen.",
+      "html": "<button class=\"ds-btn ds-btn-destructive\">Eliminar</button>",
+      "css": ".ds-btn-destructive { background: oklch(0.58 0.22 27); color: white; box-shadow: 0 1px 2px color-mix(in oklch, oklch(0.58 0.22 27) 25%, transparent); height: 2.75rem; padding: 0 1rem; border-radius: 1.8rem; font-size: 0.875rem; font-weight: 500; font-family: 'Geist Variable', sans-serif; border: 1px solid transparent; transition: all 150ms; } .ds-btn-destructive:active { transform: scale(0.96); } .ds-btn-destructive:hover { background: color-mix(in oklch, oklch(0.58 0.22 27) 90%, black); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Base surface for grouped content — near-flat, ring instead of border.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Estado de pagos</div><div class=\"ds-card-desc\">Mismo dato que /pagos del bot</div></div>",
+      "css": ".ds-card { background: oklch(1 0 0); color: oklch(0.145 0 0); border-radius: 2.2rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); outline: 1px solid color-mix(in oklch, oklch(0.145 0 0) 6%, transparent); outline-offset: -1px; font-family: 'Geist Variable', sans-serif; } .ds-card-title { font-size: 1rem; font-weight: 600; line-height: 1.375; margin-bottom: 0.25rem; } .ds-card-desc { font-size: 0.875rem; color: oklch(0.556 0 0); }"
+    },
+    {
+      "name": "Badge (semantic)",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill-shaped state indicator, reusing the app's semantic color vocabulary.",
+      "html": "<span class=\"ds-badge ds-badge-success\">Saldado</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; height: 1.25rem; padding: 0.125rem 0.5rem; border-radius: 2.6rem; font-size: 0.75rem; font-weight: 500; font-family: 'Geist Variable', sans-serif; white-space: nowrap; } .ds-badge-success { background: color-mix(in oklch, oklch(0.55 0.13 155) 15%, transparent); color: oklch(0.55 0.13 155); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field, same 44px height as the default button.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"50000\" />",
+      "css": ".ds-input { height: 2.75rem; width: 100%; border-radius: 1.8rem; border: 1px solid oklch(0.922 0 0); background: transparent; padding: 0 0.875rem; font-size: 1rem; font-family: 'Geist Variable', sans-serif; color: oklch(0.145 0 0); transition: all 150ms; } .ds-input::placeholder { color: oklch(0.556 0 0); } .ds-input:focus-visible { outline: none; border-color: oklch(0.623 0.214 259.815); box-shadow: 0 0 0 3px color-mix(in oklch, oklch(0.623 0.214 259.815) 50%, transparent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Ledger",
+    "overview": "Fincheck stays quiet until something needs a decision. Surfaces are calm and mostly neutral — white/near-black text on white, generous rounded corners, a single confident blue as the one true accent — so the handful of moments that carry real weight (a debt past due, a pending confirmation, a warning) can use color to interrupt without competing against decoration. It is precise but not cold: rounded, tactile shapes and one accent color per functional area (Gastos, Recurrencias, Compartido/Splitwise) keep it from reading like a bank statement, while the restraint of \"one accent used sparingly\" keeps it from reading like a consumer app trying to be liked.\n\nThis is a tool a few people use daily to log expenses and resolve debts — not a landing page trying to win anyone over. Every visual decision optimizes for fast task completion and unambiguous state (settled vs. pending, mine vs. shared) over expression.",
+    "keyCharacteristics": [
+      "Near-flat surfaces: a whisper of shadow and a 6%-opacity ring, never a dramatic drop shadow.",
+      "One dominant neutral palette (white/near-black) with color reserved for state (success/warning/destructive) and section identity (Gastos/Recurrencias/Compartido).",
+      "Consistently generous rounding — small controls (badges) round almost to a pill, larger ones (cards) use a large, soft corner radius.",
+      "Light and dark themes are both first-class (.dark class), not an afterthought bolted onto a light-only system."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Ledger Blue is the only color used for interactive/brand emphasis (buttons, links, active states). Section and semantic colors never double as the interactive accent — they mark what kind of thing this is, not what you can click.", "section": "colors" },
+      { "name": "The Body-First Rule", "body": "0.875rem is the default for nearly everything. Reach for Headline only at true section boundaries (page titles), not for emphasis within a card — emphasis is weight (font-semibold), not size.", "section": "typography" },
+      { "name": "The Whisper Shadow Rule", "body": "Where a shadow exists at all, it's shadow-sm or smaller and typically tinted (primary/25, destructive/25), never a plain neutral drop shadow.", "section": "elevation" },
+      { "name": "The Smaller-Is-Rounder Rule", "body": "Corner radius scales inversely with control size: the shortest controls (badges) are the most pill-like, the tallest (cards) are the least. Never apply a flat/sharp corner anywhere in this system.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do keep Ledger Blue as the only color used for \"this is clickable/primary\".",
+      "Do use the section-color vocabulary (seccion-gastos, seccion-recurrencias, seccion-splitwise) whenever a screen belongs unambiguously to one of those areas.",
+      "Do keep shadows at shadow-sm or below, tinted to match the element's own color.",
+      "Do keep every new interactive control at or near 44px (h-11) touch target height — this is an installed-PWA app used mostly on iPhone."
+    ],
+    "donts": [
+      "Don't introduce a second \"brand\" accent color alongside Ledger Blue.",
+      "Don't add drop shadows heavier than shadow-sm, and never an untinted gray shadow.",
+      "Don't use a sharp (0-radius) corner anywhere.",
+      "Don't design for a landing-page/persuasion moment on any screen in this app — every surface is Operate mode."
+    ]
+  }
+}

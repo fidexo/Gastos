@@ -1,0 +1,31 @@
+# Secretos -- NUNCA en la imagen. Van por env vars/Secret Manager en Cloud Run.
+.env
+credentials.json
+gmail_client_secret.json
+gmail_token.json
+
+# Estado runtime / datos personales del bot (no aplica a la webapp en Cloud Run)
+bna_vistos.json
+mp_vistos.json
+cambios_pendientes.json
+bot.lock
+bna_debug/
+dashboards/*.html
+
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+
+todo_el_codigo_v2.txt
+
+.git/
+.cursor/
+.claude/
+scripts/
+
+# Frontend: se instala/compila fresco en la etapa de build de la imagen
+webapp/frontend/node_modules/
+webapp/frontend/dist/
+webapp/frontend/.impeccable/

@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "mi-proyecto-gcp"
+  },
+  "targets": {
+    "mi-proyecto-gcp": {
+      "hosting": {
+        "main": [
+          "mi-sitio-firebase"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
